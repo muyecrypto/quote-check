@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全屋定制报价体检 — 便宜的那家可能最贵</title>
+<meta name="description" content="把2-3家全屋定制报价粘进来，统一口径、挑缺项、查价差，生成能拿去跟商家谈的报告。数据只在浏览器里算，不上传。">
+<style>
+body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:980px;margin:0 auto;padding:20px;line-height:1.65;color:#222;background:#fffdf8}
+h1{font-size:26px;margin-bottom:4px}.sub{color:#666;margin-top:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+textarea{width:100%;height:230px;font-family:ui-monospace,monospace;font-size:12px;padding:8px;box-sizing:border-box;border:1px solid #ddd;border-radius:8px}
+input[type=text]{padding:6px 8px;border:1px solid #ddd;border-radius:6px;font-size:15px;width:55%}
+button{background:#b91c1c;color:#fff;border:0;padding:13px 30px;font-size:17px;border-radius:9px;cursor:pointer;margin:16px 8px 16px 0}
+button.ghost{background:#fff;color:#333;border:1px solid #ccc;padding:12px 20px;font-size:15px}
+#out{background:#fff;border:1px solid #e5e0d5;border-radius:10px;padding:18px 22px;white-space:pre-wrap;font-size:15px}
+.small{font-size:13px;color:#888}.file{font-size:13px;color:#555}
+@media print{button,textarea,input,.file,.noprint{display:none}#out{border:0}}
+</style></head><body>
+<h1>全屋定制报价体检</h1>
+<p class="sub">便宜的那家可能最贵。把两家报价粘进来（或上传 CSV），看看低价套餐到底漏了什么。数据只在你的浏览器里算，不上传、不留存。</p>
+<div class="grid">
+<div><input type="text" id="nameA" value="商家A低价套餐"> <span class="file"><input type="file" accept=".csv,.tsv,.txt" onchange="loadFile(this,'a')"></span>
+<textarea id="a">项目,规格,单位,数量,单价,金额
+主卧衣柜柜体,投影面积 18mm颗粒板,平,6,899,5394
+主卧衣柜门板,PET肤感,平,6,420,2520
+次卧衣柜柜体,投影面积,平,4,899,3596
+次卧衣柜柜门,,平,4,420,1680
+橱柜地柜,延米 含台面,米,3.6,1680,6048
+橱柜吊柜,延米,米,2.4,980,2352
+鞋柜柜体,投影面积,平,2,799,1598
+鞋柜门板,,平,2,380,760
+套餐优惠,套餐含20平 超出另计,项,1,-2000,-2000</textarea></div>
+<div><input type="text" id="nameB" value="商家B明细报价"> <span class="file"><input type="file" accept=".csv,.tsv,.txt" onchange="loadFile(this,'b')"></span>
+<textarea id="b">项目,规格,单位,数量,单价,金额
+主卧衣柜箱体,展开面积 多层板,平,16,520,8320
+主卧衣柜掩门,烤漆,平,6,560,3360
+橱柜柜体,地柜+吊柜,套,1,9200,9200
+石英石台面,15mm,米,3.6,650,2340
+洗菜盆,台下盆,个,1,880,880
+抽拉龙头,,个,1,460,460
+见光板,同门板色,平,3.2,560,1792
+收口条,,米,12,45,540
+踢脚线,,米,14,38,532
+铰链,百隆,个,46,35,1610
+拉手,极简长拉手,个,18,60,1080
+挂衣通,,米,5,80,400
+活动层板,,块,10,120,1200
+抽屉盒,托底轨,个,6,380,2280
+拉直器,,根,8,150,1200</textarea></div>
+</div>
+<button onclick="run()">开始体检</button>
+<button class="ghost" onclick="download()">下载报告</button>
+<button class="ghost" onclick="window.print()">打印</button>
+<div id="out">上面是样例数据（非真实客户报价），点「开始体检」看效果。换成你自己的报价：从 Excel 复制粘贴也行（自动识别制表符），或上传 CSV。Excel 原表和截图请走人工版。</div>
+<p class="small">本工具只做口径统一与缺项提示，不判定商家是否欺诈，不替代合同审核。缺项 = 报价单未写明，不等于一定另收费，请向商家书面确认。所有金额以商家书面确认为准。</p>
+<script>
+const SYN={"柜体":["柜身","箱体","柜体板"],"柜门":["门板","柜门板","掩门"],"见光板":["见光面","侧封板","外露侧板"],"收口条":["收口板","收边条"],"踢脚线":["踢脚板","地脚线"],"顶线":["顶封板","上封板"],"铰链":["合页","门铰"],"滑轨":["抽屉轨道","导轨","三节轨"],"拉手":["把手"],"挂衣杆":["挂衣通","衣通"],"层板":["隔板","活动层板"],"抽屉":["抽屉盒","抽盒"],"拉直器":["调直器","防变形器"],"灯带":["感应灯","柜内灯"],"台面":["石英石台面","岩板台面"],"水槽":["洗菜盆","台下盆"],"龙头":["水龙头","抽拉龙头"],"玻璃门":["玻璃柜门","长虹玻璃门"],"背板":["后背板","柜背板"],"五金":["五金件","基础五金"],"碗篮":["碗碟篮","橱柜拉篮"],"调味篮":["调味拉篮","侧拉篮"],"挡水条":["后挡水","前挡水"],"护墙板":["木饰面板","墙板"]};
+const CHECK={"衣柜":["柜体","柜门","铰链","拉手","挂衣杆","层板","见光板","收口条","踢脚线","拉直器"],"橱柜":["柜体","柜门","台面","水槽","龙头","铰链","拉手","踢脚线","抽屉"],"鞋柜":["柜体","柜门","层板","铰链","拉手","见光板"],"书柜":["柜体","柜门","层板","铰链","拉手"],"榻榻米":["柜体","柜门","抽屉","铰链"],"阳台柜":["柜体","柜门","铰链","拉手","台面"],"餐边柜":["柜体","柜门","抽屉","层板","灯带","见光板"],"电视柜":["柜体","柜门","抽屉","铰链"]};
+const CAL={"投影面积":"按柜子正面投影算，内部层板/抽屉常另收费，问清含几个抽屉、几块层板","展开面积":"按板材展开算，总价通常比投影口径高，两家口径不同不能直接比总价","延米":"橱柜按延米算，问清地柜/吊柜是否分开、台面是否包含","套餐":"套餐含多少平、超出单价多少、套餐内板材/五金品牌，三问必问","另计":"出现「另计」的项目下单前必须问清金额，否则结算时被动","赠送":"赠送项问清品牌型号和是否写进合同，口头赠送不算数"};
+const ALIAS={};for(const s in SYN)for(const a of SYN[s])ALIAS[a]=s;
+function norm(n){n=(n||"").replace(/[\s\-_/()\[\]]/g,"");
+  for(const a of Object.keys(ALIAS).sort((x,y)=>y.length-x.length))if(n.includes(a))return ALIAS[a];
+  for(const s of Object.keys(SYN).sort((x,y)=>y.length-x.length))if(n.includes(s))return s;
+  return n}
+function num(x){const v=parseFloat(String(x||"").replace(/[^\d.\-]/g,""));return isNaN(v)?0:v}
+function splitLine(l,delim){const out=[];let cur="",q=false;
+  for(let i=0;i<l.length;i++){const c=l[i];
+    if(q){if(c==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;else if(c===delim){out.push(cur);cur=""}else cur+=c}
+  out.push(cur);return out}
+function parse(t){
+  const lines=t.split(/\r?\n/).filter(l=>l.trim());
+  if(!lines.length)return[];
+  const delim=lines.some(l=>l.includes("\t"))?"\t":",";
+  let raw=lines.map(l=>splitLine(l,delim));
+  const keys={item:["项目","名称","品名"],spec:["规格","材质","备注"],unit:["单位"],qty:["数量"],price:["单价"],amount:["金额","小计","总价"]};
+  let col={item:0,spec:1,unit:2,qty:3,price:4,amount:5},best=null;
+  raw.slice(0,15).forEach((r,idx)=>{const hits={};
+    for(const k in keys)for(let i=0;i<r.length;i++)if(keys[k].some(w=>String(r[i]).includes(w))){hits[k]=i;break}
+    if("item" in hits&&("price" in hits||"amount" in hits)&&(!best||Object.keys(hits).length>Object.keys(best[1]).length))best=[idx,hits]});
+  if(best){Object.assign(col,best[1]);raw=raw.slice(best[0]+1)}
+  const rows=[];
+  for(const r of raw){
+    const cell=k=>{const i=col[k];return i<r.length?String(r[i]).trim():""};
+    const item=cell("item");
+    if(!item||["项目","名称","品名"].includes(item))continue;
+    if(["合计","总计","总金额","应付金额"].some(w=>item.includes(w)))continue;
+    const qty=num(cell("qty")),price=num(cell("price"));let amount=num(cell("amount")),warn="";
+    if(qty&&price&&amount&&Math.abs(qty*price-amount)>Math.max(1,amount*0.01))
+      warn=`数量×单价=${Math.round(qty*price).toLocaleString()} 与金额 ${Math.round(amount).toLocaleString()} 对不上`;
+    if(cell("amount")===""&&qty&&price)amount=qty*price;
+    rows.push({item,key:norm(item),spec:cell("spec"),unit:cell("unit"),qty,price,amount,warn});
+  }
+  return rows}
+function analyze(merchants){
+  const f={totals:{},missing:{},flags:[],only:{},caliber:{}};
+  const byKey={},texts={};
+  for(const [name,rows] of merchants){
+    f.totals[name]=rows.reduce((s,r)=>s+r.amount,0);
+    const keys=new Set(rows.map(r=>r.key));
+    const text=rows.map(r=>r.item+r.spec).join(" ");texts[name]=text;
+    f.caliber[name]=Object.keys(CAL).filter(k=>text.includes(k));
+    f.missing[name]=[];
+    for(const cat in CHECK)if(text.includes(cat))
+      for(const sub of CHECK[cat]){
+        const aliases=[sub,...(SYN[sub]||[])];
+        if(!keys.has(sub)&&!aliases.some(a=>text.includes(a)))f.missing[name].push([cat,sub]);}
+    for(const r of rows){byKey[r.key]=byKey[r.key]||{};
+      const cur=byKey[r.key][name];
+      if(!cur||r.amount>cur.amount)byKey[r.key][name]=r;}
+  }
+  const names=merchants.map(m=>m[0]);
+  for(const key of Object.keys(byKey).sort()){
+    const per=byKey[key],units=new Set(Object.values(per).map(r=>r.unit));
+    const prices={};
+    if(units.size===1)for(const n in per)if(per[n].price>0)prices[n]=per[n].price;
+    const pv=Object.values(prices);
+    if(pv.length>=2){const lo=Math.min(...pv),hi=Math.max(...pv);
+      if(lo>0&&(hi-lo)/lo>=0.20)f.flags.push([key,prices,(hi-lo)/lo]);}
+    if(Object.keys(per).length===1&&names.length>=2){
+      const only=Object.keys(per)[0];
+      if(key in SYN&&per[only].amount>=200&&
+         !names.filter(n=>n!==only).some(n=>[key,...(SYN[key]||[])].some(a=>texts[n].includes(a))))
+        (f.only[only]=f.only[only]||[]).push([key,per[only].amount]);}
+  }
+  return f}
+function render(merchants,f){
+  const names=merchants.map(m=>m[0]),out=[];
+  out.push("全屋定制报价体检报告","本报告只做口径统一与缺项提示，不判定商家是否欺诈、不替代合同审核。所有金额以商家书面确认为准。","");
+  out.push("一、总价先别急着比");
+  for(const n of names){
+    out.push(`- ${n}：报价合计 ¥${Math.round(f.totals[n]).toLocaleString()}；检出口径词：${f.caliber[n].join("、")||"未检出，请人工确认计价方式"}`);
+    for(const k of f.caliber[n])out.push(`  「${k}」：${CAL[k]}`);}
+  const warns=[];
+  for(const [n,rows] of merchants)for(const r of rows)if(r.warn)warns.push([n,r]);
+  if(warns.length){out.push("","算术核验（先确认数据读对了）");
+    for(const [n,r] of warns)out.push(`- ${n}「${r.item}」：${r.warn}，请核对原报价单。`);}
+  out.push("","二、缺项预警（最容易变成增项的地方）");
+  let anyMiss=false;
+  for(const n of names){const miss=f.missing[n]||[];
+    if(miss.length){anyMiss=true;out.push(`【${n}】`);const seen=new Set();
+      for(const [cat,sub] of miss){if(seen.has(sub))continue;seen.add(sub);
+        out.push(`- ${cat}未见「${sub}」：问商家是包含在总价里、还是下单后另收费；包含的话请写进合同附件。`);}}}
+  if(!anyMiss)out.push("- 必查清单子项均有出现（仍需核对品牌/型号是否写明）。");
+  out.push("","三、只有一家报了的项目（另一家可能漏报）");
+  let anyOnly=false;
+  for(const n of names)for(const [key,amt] of (f.only[n]||[]).sort((a,b)=>b[1]-a[1])){
+    anyOnly=true;const others=names.filter(x=>x!==n).join("、");
+    out.push(`- 「${key}」${n} 报了 ¥${Math.round(amt).toLocaleString()}，${others} 未见此项：确认是免费包含还是漏报，漏报的按此量级预留预算。`);}
+  if(!anyOnly)out.push("- 无大额独有项。");
+  out.push("","四、同项单价红旗（差价≥20%）");
+  if(f.flags.length)for(const [key,prices,ratio] of f.flags.sort((a,b)=>b[2]-a[2])){
+    const detail=Object.entries(prices).map(([n,p])=>`${n} ¥${Math.round(p).toLocaleString()}`).join(" vs ");
+    out.push(`- 「${key}」${detail}，差 ${Math.round(ratio*100)}%：先对规格/品牌/单位，口径一致还差这么多就拿低价去谈。`);}
+  else out.push("- 同项单价未见≥20%差价。");
+  out.push("","五、拿着这份报告跟商家谈（照着念）",
+    "1.「缺项清单里的每一项，请逐项告诉我是包含还是另收费，另收费的把单价写进合同。」",
+    "2.「套餐含多少平、超出每平多少钱、板材和五金是什么品牌型号，写进合同附件。」",
+    "3.「最终结算总价封顶多少？增项怎么审批、超过多少需要我书面同意才施工？」",
+    "4.「工期、质保年限、延期赔付，写进合同，不要口头承诺。」");
+  return out.join("\n")}
+let lastReport="";
+function run(){
+  const merchants=[[document.getElementById("nameA").value||"商家A",parse(document.getElementById("a").value)],
+                   [document.getElementById("nameB").value||"商家B",parse(document.getElementById("b").value)]];
+  if(merchants.some(m=>!m[1].length)){document.getElementById("out").textContent="有一边没读到报价行，请检查格式：每行 项目,规格,单位,数量,单价,金额（或从 Excel 直接复制粘贴）。";return}
+  lastReport=render(merchants,analyze(merchants));
+  document.getElementById("out").textContent=lastReport;
+  document.getElementById("out").scrollIntoView({behavior:"smooth"})}
+function download(){if(!lastReport)run();if(!lastReport)return;
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([lastReport],{type:"text/plain;charset=utf-8"}));
+  a.download="报价体检报告.txt";a.click();URL.revokeObjectURL(a.href)}
+function loadFile(input,id){const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{let t=reader.result;
+    if(t.includes("�")){const r2=new FileReader();
+      r2.onload=()=>{document.getElementById(id).value=r2.result};
+      r2.readAsText(file,"gbk");return}
+    document.getElementById(id).value=t};
+  reader.readAsText(file,"utf-8")}
+if(typeof module!=="undefined")module.exports={parse,analyze,render,norm};
+</script></body></html>
